@@ -1,0 +1,7 @@
+---
+- name: Build and start MariaDB
+  ansible.builtin.command:
+    cmd: docker compose --env-file .env up -d --build --no-deps --wait --wait-timeout 180 mariadb
+    chdir: "{{ remote_app_dir }}"
+  register: database_up
+  changed_when: database_up.stderr is search('(?i)created|recreated|started')

@@ -1,0 +1,7 @@
+---
+- name: Build and start PHPMyAdmin
+  ansible.builtin.command:
+    cmd: docker compose --env-file .env up -d --build --no-deps --wait --wait-timeout 180 phpmyadmin
+    chdir: "{{ remote_app_dir }}"
+  register: phpmyadmin_up
+  changed_when: phpmyadmin_up.stderr is search('(?i)created|recreated|started')

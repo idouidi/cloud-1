@@ -1,0 +1,28 @@
+services:
+  tools:
+    build:
+      context: .
+      dockerfile: tools/Dockerfile
+    working_dir: /workspace
+    user: "${LOCAL_UID:?Set LOCAL_UID to your user ID}:${LOCAL_GID:?Set LOCAL_GID to your group ID}"
+    userns_mode: "${CONTAINER_USERNS:-host}"
+    environment:
+      HOME: /home/cloud1/data/user
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      AWS_REGION: ${AWS_REGION:-eu-west-1}
+      ANSIBLE_SSH_PRIVATE_KEY_FILE: ${ANSIBLE_SSH_PRIVATE_KEY_FILE:-/home/cloud1/data/user/.ssh/id_ed25519}
+      ANSIBLE_HOME: /tmp/ansible-home
+      ANSIBLE_LOCAL_TEMP: /tmp/ansible-local
+      ANSIBLE_SSH_CONTROL_PATH_DIR: /tmp/ansible-ssh-cp
+    volumes:
+      - .:/workspace
+      - tools_home:/home/cloud1/data
+      - terraform_bootstrap:/workspace/terraform/envs/bootstrap/.terraform
+      - terraform_dev:/workspace/terraform/envs/dev/.terraform
+    init: true
+    command: ["sh", "-c", "mkdir -p /home/cloud1/data/user/.aws /home/cloud1/data/user/.ssh && chmod 700 /home/cloud1/data/user /home/cloud1/data/user/.aws /home/cloud1/data/user/.ssh && exec sleep infinity"]
+
+volumes:
+  tools_home:
+  terraform_bootstrap:
+  terraform_dev:

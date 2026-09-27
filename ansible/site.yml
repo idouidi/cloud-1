@@ -1,0 +1,22 @@
+---
+- name: Install Docker
+  hosts: aws_ec2
+  become: true
+  roles:
+    - docker_engine
+
+- name: Deploy Inception
+  hosts: aws_ec2
+  become: true
+  gather_facts: false
+  vars:
+    remote_app_dir: /opt/cloud-1/inception
+    remote_data_dir: /opt/cloud-1/data
+    local_inception_dir: "{{ playbook_dir }}/../Inception/srcs"
+    local_env_file: "{{ local_inception_dir }}/.env"
+  roles:
+    - app_files
+    - database
+    - wordpress
+    - phpmyadmin
+    - web_proxy

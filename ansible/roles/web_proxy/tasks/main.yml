@@ -1,0 +1,7 @@
+---
+- name: Build and start Nginx
+  ansible.builtin.command:
+    cmd: docker compose --env-file .env up -d --build --no-deps --wait --wait-timeout 180 nginx
+    chdir: "{{ remote_app_dir }}"
+  register: web_proxy_up
+  changed_when: web_proxy_up.stderr is search('(?i)created|recreated|started')

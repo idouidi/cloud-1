@@ -1,0 +1,17 @@
+---
+- name: Build and start WordPress
+  ansible.builtin.command:
+    cmd: docker compose --env-file .env up -d --build --no-deps wordpress
+    chdir: "{{ remote_app_dir }}"
+  register: wordpress_up
+  changed_when: wordpress_up.stderr is search('(?i)created|recreated|started')
+
+- name: Wait for WordPress to finish starting
+  ansible.builtin.command:
+    cmd: docker compose --env-file .env exec -T wordpress grep -qx php-fpm84 /proc/1/comm
+    chdir: "{{ remote_app_dir }}"
+  register: wordpress_ready
+  changed_when: false
+  until: wordpress_ready.rc == 0
+  retries: 36
+  delay: 5

@@ -1,0 +1,111 @@
+services:
+  mariadb:
+    image: mariadb:cloud1
+    build:
+      context: ./requirements/mariadb
+      dockerfile: Dockerfile
+    volumes:
+      - mariadb:/var/lib/mysql
+    expose:
+      - "3306"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    healthcheck:
+      test: mysqladmin ping --host=localhost -p${SQL_ROOT_PASSWORD}
+      interval: 5s
+      timeout: 1s
+      retries: 20
+      start_period: 5s
+
+  wordpress:
+    image: wordpress:cloud1
+    build:
+      context: ./requirements/wordpress
+      dockerfile: Dockerfile
+    volumes:
+      - wordpress:/var/www/html/wordpress
+    expose:
+      - "9000"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qx php-fpm84 /proc/1/comm"]
+      interval: 5s
+      timeout: 1s
+      retries: 20
+      start_period: 5s
+
+  phpmyadmin:
+    image: phpmyadmin:cloud1
+    build:
+      context: ./requirements/phpmyadmin
+      dockerfile: Dockerfile
+    expose:
+      - "80"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PMA_HOST: ${PMA_HOST:-mariadb}
+      PMA_PORT: ${PMA_PORT:-3306}
+      PMA_BLOWFISH_SECRET: ${PMA_BLOWFISH_SECRET:?PMA_BLOWFISH_SECRET must be set in .env}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:cloud1
+    build:
+      context: ./requirements/nginx
+      dockerfile: Dockerfile
+    volumes:
+      - wordpress:/var/www/html/wordpress
+      - tls:/etc/nginx/ssl
+    depends_on:
+      wordpress:
+        condition: service_healthy
+      phpmyadmin:
+        condition: service_started
+    ports:
+      - "${HTTPS_PORT:-443}:443"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    healthcheck:
+      test: 'curl -kfsSL https://localhost:443/status'
+      interval: 5s
+      timeout: 1s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  mariadb:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '${DATA_ROOT:-/opt/cloud-1/data}/mariadb'
+  wordpress:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '${DATA_ROOT:-/opt/cloud-1/data}/wordpress'
+  tls:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '${DATA_ROOT:-/opt/cloud-1/data}/tls'
+
+networks:
+  inception:

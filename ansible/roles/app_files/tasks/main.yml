@@ -1,0 +1,31 @@
+---
+- name: Create application and persistent data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ remote_app_dir }}"
+    - "{{ remote_app_dir }}/requirements"
+    - "{{ remote_data_dir }}/mariadb"
+    - "{{ remote_data_dir }}/wordpress"
+    - "{{ remote_data_dir }}/tls"
+
+- name: Copy Docker Compose configuration
+  ansible.builtin.copy:
+    src: "{{ local_inception_dir }}/docker-compose.yml"
+    dest: "{{ remote_app_dir }}/docker-compose.yml"
+    mode: "0644"
+
+- name: Copy Docker build files
+  ansible.builtin.copy:
+    src: "{{ local_inception_dir }}/requirements/"
+    dest: "{{ remote_app_dir }}/requirements/"
+    mode: preserve
+
+- name: Copy local secrets file securely
+  ansible.builtin.copy:
+    src: "{{ local_env_file }}"
+    dest: "{{ remote_app_dir }}/.env"
+    mode: "0600"
+  no_log: true
